@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — KM Movie</title>
+<style>
+  :root{
+    --bg:#0b0c10; --bg-soft:#13151a; --card:#181a20;
+    --gold:#d9a441; --crimson:#b33636;
+    --text:#ece9e4; --text-dim:#8b8d93;
+    --font-display:'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+    --font-body:'Segoe UI', Arial, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:var(--font-body); line-height:1.5;}
+  a{color:inherit; text-decoration:none;}
+
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(11,12,16,0.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid #232529;
+  }
+  .nav-wrap{max-width:1300px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:24px;}
+  .logo{font-family:var(--font-display); font-size:30px; letter-spacing:1px; color:var(--gold); display:flex; align-items:baseline; gap:4px;}
+  .logo span{color:var(--crimson);}
+  nav{display:flex; gap:22px; flex:1;}
+  nav a{font-size:14px; color:var(--text-dim); font-weight:600; letter-spacing:.5px; text-transform:uppercase;}
+  nav a:hover, nav a.active{color:var(--gold);}
+  .admin-tag{
+    background:var(--crimson); color:#fff; font-size:11px; font-weight:700;
+    padding:4px 10px; border-radius:4px; letter-spacing:1px;
+  }
+
+  .wrap{max-width:1100px; margin:0 auto; padding:32px 24px;}
+  .page-title{font-family:var(--font-display); font-size:30px; letter-spacing:1px; margin-bottom:6px;}
+  .page-sub{color:var(--text-dim); font-size:14px; margin-bottom:28px;}
+
+  .layout{display:grid; grid-template-columns:1fr 1.3fr; gap:24px; align-items:start;}
+
+  .panel{
+    background:var(--card); border:1px solid #20222a; border-radius:8px; padding:24px;
+  }
+  .panel h2{
+    font-family:var(--font-display); font-size:20px; letter-spacing:1px;
+    margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid #1f2127;
+  }
+
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block; font-size:12px; font-weight:700; color:var(--text-dim);
+    text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%; background:var(--bg-soft); border:1px solid #2a2c32; border-radius:5px;
+    padding:10px 12px; color:var(--text); font-size:14px; outline:none; font-family:inherit;
+    transition:border-color .2s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--gold);}
+  .field textarea{resize:vertical; min-height:70px;}
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .hint{font-size:11px; color:#5a5c63; margin-top:5px;}
+
+  .btn{
+    padding:11px 26px; border-radius:5px; font-weight:700; font-size:14px;
+    letter-spacing:.5px; text-transform:uppercase; cursor:pointer; border:none;
+    transition:transform .15s, background .2s; width:100%;
+  }
+  .btn:hover{transform:translateY(-2px);}
+  .btn-primary{background:var(--crimson); color:#fff;}
+  .btn-primary:hover{background:#c44141;}
+  .btn-sm{
+    padding:6px 14px; font-size:11px; width:auto;
+  }
+  .btn-ghost{background:transparent; border:1px solid #3a3c42; color:var(--text-dim);}
+  .btn-ghost:hover{border-color:var(--gold); color:var(--gold);}
+  .btn-danger{background:transparent; border:1px solid #5a2c2c; color:#c97b7b;}
+  .btn-danger:hover{background:var(--crimson); color:#fff;}
+
+  .status-msg{
+    margin-top:14px; padding:10px 14px; border-radius:5px; font-size:13px; display:none;
+  }
+  .status-msg.success{display:block; background:rgba(60,160,90,0.12); border:1px solid #2e6b46; color:#7fd99a;}
+  .status-msg.error{display:block; background:rgba(180,60,60,0.12); border:1px solid #6b2e2e; color:#e08a8a;}
+
+  /* movie list */
+  .movie-list{display:flex; flex-direction:column; gap:10px; max-height:640px; overflow-y:auto;}
+  .movie-row{
+    display:flex; gap:12px; align-items:center; background:var(--bg-soft);
+    border:1px solid #20222a; border-radius:6px; padding:10px;
+  }
+  .row-thumb{
+    width:64px; aspect-ratio:2/3; border-radius:4px; flex-shrink:0;
+    background:linear-gradient(160deg,#2a2018,#16141a);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .row-thumb img{width:100%; height:100%; object-fit:cover;}
+  .row-thumb span{font-size:9px; color:#544838; text-align:center; padding:2px;}
+  .row-info{flex:1; min-width:0;}
+  .row-info h4{font-size:14px; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .row-info .meta{font-size:11px; color:var(--text-dim);}
+  .row-actions{display:flex; gap:8px; flex-shrink:0;}
+  .empty-state{color:var(--text-dim); font-size:13px; text-align:center; padding:40px 0;}
+
+  .count-badge{
+    background:var(--bg-soft); border:1px solid #2a2c32; color:var(--gold);
+    font-size:12px; padding:3px 10px; border-radius:20px; font-weight:700;
+  }
+  .panel-head-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid #1f2127;}
+  .panel-head-row h2{margin:0; padding:0; border:none;}
+
+  @media (max-width:850px){
+    .layout{grid-template-columns:1fr;}
+    .field-row{grid-template-columns:1fr;}
+    nav{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav-wrap">
+    <a class="logo" href="index.html">KM <span>Movie</span></a>
+    <nav>
+      <a href="index.html">ပင်မ</a>
+      <a href="#">Movies</a>
+      <a href="#">Series</a>
+    </nav>
+    <span class="admin-tag">ADMIN PANEL</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="page-title">ဇာတ်ကားအသစ် ထည့်ရန်</div>
+  <div class="page-sub">Video link (YouTube/Vimeo/တိုက်ရိုက် mp4 link) နဲ့ ဇာတ်ကားအချက်အလက် ဖြည့်ပြီး ထည့်ပါ</div>
+
+  <div class="layout">
+    <!-- FORM -->
+    <div class="panel">
+      <h2>ဇာတ်ကားအသစ်</h2>
+      <form id="movie-form">
+        <div class="field">
+          <label>ဇာတ်ကားအမည် *</label>
+          <input type="text" id="f-title" placeholder="ဥပမာ - မိုးကောင်းကင်အောက်က မေတ္တာ" required>
+        </div>
+
+        <div class="field">
+          <label>Video Link *</label>
+          <input type="url" id="f-video" placeholder="https://youtube.com/watch?v=... or .mp4 link" required>
+          <div class="hint">YouTube, Vimeo embed link, ဒါမှမဟုတ် တိုက်ရိုက် .mp4 link ထည့်နိုင်ပါတယ်</div>
+        </div>
+
+        <div class="field">
+          <label>Poster Image Link</label>
+          <input type="url" id="f-poster" placeholder="https://... (ပုံ link, မထည့်ရင် placeholder ပြသမည်)">
+        </div>
+
+        <div class="field">
+          <label>Trailer Link (optional)</label>
+          <input type="url" id="f-trailer" placeholder="https://youtube.com/watch?v=...">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Genre</label>
+            <select id="f-genre">
+              <option>Drama</option><option>Action</option><option>Comedy</option>
+              <option>Horror</option><option>Romance</option><option>Korean</option>
+              <option>Myanmar</option><option>Animation</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ထုတ်လုပ်သည့်နှစ်</label>
+            <input type="number" id="f-year" placeholder="2025" min="1950" max="2030">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Rating (0–10)</label>
+            <input type="number" id="f-rating" placeholder="8.0" min="0" max="10" step="0.1">
+          </div>
+          <div class="field">
+            <label>Duration</label>
+            <input type="text" id="f-duration" placeholder="1h 52m">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>ဇာတ်လမ်းအကျဥ်းချုပ် / ကာများ</label>
+          <textarea id="f-desc" placeholder="ဇာတ်လမ်းအကျဥ်းချုပ်နှင့် ပါဝင်သရုပ်ဆောင်များ ရေးပါ..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Tag (optional)</label>
+          <select id="f-tag">
+            <option value="">— မရှိ —</option>
+            <option value="NEW">NEW</option>
+            <option value="HOT">HOT</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">ဇာတ်ကား ထည့်မည်</button>
+        <div class="status-msg" id="status-msg"></div>
+      </form>
+    </div>
+
+    <!-- LIST -->
+    <div class="panel">
+      <div class="panel-head-row">
+        <h2>ထည့်ထားသော ဇာတ်ကားများ</h2>
+        <span class="count-badge" id="movie-count">0</span>
+      </div>
+      <div class="movie-list" id="movie-list"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+  // ===== Supabase connection =====
+  const SUPABASE_URL = "https://qlmumafxcuockdxipaos.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_ej5XbwBmxxvB3FU5ugsYdw_61D5mVCp";
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  function showStatus(msg, type){
+    const el = document.getElementById("status-msg");
+    el.textContent = msg;
+    el.className = "status-msg " + type;
+    setTimeout(()=>{ el.className = "status-msg"; }, 3500);
+  }
+
+  let editingId = null; // tracks which movie row is being edited
+
+  async function renderList(){
+    const listEl = document.getElementById("movie-list");
+    const { data: movies, error } = await supabase
+      .from("movies")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if(error){
+      listEl.innerHTML = `<div class="empty-state">Database error: ${error.message}</div>`;
+      return;
+    }
+
+    document.getElementById("movie-count").textContent = movies.length;
+
+    if(movies.length === 0){
+      listEl.innerHTML = `<div class="empty-state">ဇာတ်ကား မထည့်ရသေးပါ — ဘယ်ဘက်ဖောင်ထဲမှာ ပထမဆုံး ဇာတ်ကားကို ထည့်ပါ</div>`;
+      return;
+    }
+
+    listEl.innerHTML = movies.map(m => `
+        <div class="movie-row">
+          <div class="row-thumb">
+            ${m.poster ? `<img src="${m.poster}" alt="">` : `<span>${m.title}</span>`}
+          </div>
+          <div class="row-info">
+            <h4>${m.title}</h4>
+            <div class="meta">${m.year || "—"} • ${m.genre || "—"} • ★ ${m.rating || "—"} • ${m.duration || "—"}</div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-ghost btn-sm" onclick="editMovie('${m.id}')">ပြင်ရန်</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteMovie('${m.id}')">ဖျက်ရန်</button>
+          </div>
+        </div>`).join("");
+  }
+
+  async function deleteMovie(id){
+    if(!confirm("ဒီဇာတ်ကားကို ဖျက်မှာ သေချာပါသလား?")) return;
+    const { error } = await supabase.from("movies").delete().eq("id", id);
+    if(error){ showStatus("ဖျက်ရာတွင် error - " + error.message, "error"); return; }
+    renderList();
+    showStatus("ဖျက်ပြီးပါပြီ", "success");
+  }
+
+  async function editMovie(id){
+    const { data: m, error } = await supabase.from("movies").select("*").eq("id", id).single();
+    if(error){ showStatus("ဖွင့်ရာတွင် error - " + error.message, "error"); return; }
+
+    editingId = id;
+    document.getElementById("f-title").value = m.title;
+    document.getElementById("f-video").value = m.video;
+    document.getElementById("f-poster").value = m.poster || "";
+    document.getElementById("f-trailer").value = m.trailer || "";
+    document.getElementById("f-genre").value = m.genre || "Drama";
+    document.getElementById("f-year").value = m.year || "";
+    document.getElementById("f-rating").value = m.rating || "";
+    document.getElementById("f-duration").value = m.duration || "";
+    document.getElementById("f-desc").value = m.desc_text || "";
+    document.getElementById("f-tag").value = m.tag || "";
+
+    document.querySelector("#movie-form button[type=submit]").textContent = "ဇာတ်ကား ပြင်ဆင်မည်";
+    showStatus("ဖြည့်စွက်ပြီး 'ဇာတ်ကား ပြင်ဆင်မည်' ကို နှိပ်ပါ", "success");
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  document.getElementById("movie-form").addEventListener("submit", async function(e){
+    e.preventDefault();
+
+    const title = document.getElementById("f-title").value.trim();
+    const video = document.getElementById("f-video").value.trim();
+    if(!title || !video){
+      showStatus("ဇာတ်ကားအမည်နှင့် Video Link ဖြည့်ရန် လိုအပ်ပါသည်", "error");
+      return;
+    }
+
+    const movie = {
+      title,
+      video,
+      poster: document.getElementById("f-poster").value.trim(),
+      trailer: document.getElementById("f-trailer").value.trim(),
+      genre: document.getElementById("f-genre").value,
+      year: document.getElementById("f-year").value ? parseInt(document.getElementById("f-year").value) : null,
+      rating: document.getElementById("f-rating").value ? parseFloat(document.getElementById("f-rating").value) : null,
+      duration: document.getElementById("f-duration").value.trim(),
+      desc_text: document.getElementById("f-desc").value.trim(),
+      tag: document.getElementById("f-tag").value,
+    };
+
+    const submitBtn = document.querySelector("#movie-form button[type=submit]");
+    submitBtn.disabled = true;
+
+    let error;
+    if(editingId){
+      ({ error } = await supabase.from("movies").update(movie).eq("id", editingId));
+    } else {
+      ({ error } = await supabase.from("movies").insert([movie]));
+    }
+
+    submitBtn.disabled = false;
+
+    if(error){
+      showStatus("Database error - " + error.message, "error");
+      return;
+    }
+
+    editingId = null;
+    submitBtn.textContent = "ဇာတ်ကား ထည့်မည်";
+    this.reset();
+    renderList();
+    showStatus("အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ", "success");
+  });
+
+  renderList();
+</script>
+
+</body>
+</html>
